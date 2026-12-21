@@ -1,6 +1,6 @@
 # Manual
 
-As of 2026-11-21.
+As of 2026-11-21. The PDF, `Manual.pdf`, is made from this file by `python tools/Build-ManualPdf.py docs/Manual.md docs/Manual.pdf`.
 
 Audio-DSP-Lab turns the Elektor Audio-DSP-FX board into seven audio instruments that you run from a Windows PC over USB: a signal generator, an equalizer, an internet radio, an analysis application (frequency response and harmonic distortion), a SigmaStudio mode for your own DSP programs, a Minimoog-style synthesizer, and an SDR receiver backend that takes a real IF or the I/Q output of your front end. This manual covers firmware 1.8 and application 1.8, and the optional front panel (panel firmware 1.8).
 

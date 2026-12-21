@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Docs: `docs/Manual.pdf` in the repository (made by `tools/Build-ManualPdf.py`), linked from the README.
+- `tools/Build-ManualPdf.py` in the current house style: the author on the cover, *italic*, chapter leads over several lines, `\|` in tables, the cover picture at most 80 mm high; the first paragraph is the cover's lead; symbols Segoe UI lacks (↻, ✕) from Segoe UI Symbol; `code` in a table header stays readable, and table columns are as wide as their longest `code` word.
+
 ## 1.8 — RTTY and weather fax
 
 Board firmware 1.8, protocol 1 (new commands and events only), application 1.8, panel firmware 1.8.

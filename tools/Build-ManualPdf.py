@@ -1,16 +1,18 @@
-"""Builds a PDF from one of the Audio-DSP-Lab documents (docs/Manual.md, docs/Installation.md).
+r"""Builds a PDF from one of the Audio-DSP-Lab documents (docs/Manual.md,
+docs/Installation.md, docs/Implementation-Details.md).
 
 Usage:
 
-    python tools/Build-ManualPdf.py docs/Manual.md build/Manual.pdf
+    python tools/Build-ManualPdf.py docs/Manual.md docs/Manual.pdf
 
 Needs ReportLab (pip install reportlab) and the Windows fonts Segoe UI and
 Consolas. The cover shows the document's first # heading, the firmware
 from its "firmware X.Y" mention and the date of its "As of" line. Images
 are referenced relative to the Markdown file. The Markdown understood is
-the documents' own: #, ## (chapter, each on a new page), ### (numbered
-section), paragraphs, - and 1. lists, pipe tables, ``` code blocks,
-![caption](image) and inline **bold**, `code` and [links](url).
+the manual's own: #, ## (chapter, each on a new page), ### (numbered
+section), paragraphs, - and 1. lists (continued on indented lines), pipe
+tables (\| for a bar inside a cell), ``` code blocks, ![caption](image),
+--- (ignored) and inline **bold**, *italic*, `code` and [links](url).
 """
 import os
 import re
@@ -37,6 +39,8 @@ BASE = os.path.dirname(SRC)
 COVER = {'date': '', 'firmware': '', 'title': 'Manual'}
 PROJECT = 'Audio-DSP-Lab'
 HOME = 'github.com/andiepp/Audio-DSP-Lab'
+AUTHOR = 'Dr. Andreas Eppinger'
+UNNUMBERED = ('Sources',)
 
 FONTS = r'C:\Windows\Fonts'
 pdfmetrics.registerFont(TTFont('UI', os.path.join(FONTS, 'segoeui.ttf')))
@@ -45,6 +49,10 @@ pdfmetrics.registerFont(TTFont('UI-I', os.path.join(FONTS, 'segoeuii.ttf')))
 pdfmetrics.registerFont(TTFont('UI-BI', os.path.join(FONTS, 'segoeuiz.ttf')))
 pdfmetrics.registerFont(TTFont('UI-L', os.path.join(FONTS, 'segoeuil.ttf')))
 pdfmetrics.registerFont(TTFont('Mono', os.path.join(FONTS, 'consola.ttf')))
+# symbols Segoe UI lacks (the application's button glyphs, such as ↻ and ✕) come from Segoe UI Symbol
+pdfmetrics.registerFont(TTFont('Sym', os.path.join(FONTS, 'seguisym.ttf')))
+UI_GLYPHS = pdfmetrics.getFont('UI').face.charToGlyph
+SYM_GLYPHS = pdfmetrics.getFont('Sym').face.charToGlyph
 addMapping('UI', 0, 0, 'UI'); addMapping('UI', 1, 0, 'UI-B')
 addMapping('UI', 0, 1, 'UI-I'); addMapping('UI', 1, 1, 'UI-BI')
 
@@ -82,10 +90,15 @@ def inline(text):
         return '\x00%d\x00' % (len(codes) - 1)
     text = re.sub(r'`([^`]+)`', keep_code, text)
     text = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', text)
+    text = re.sub(r'(?<![\w*])\*(?=\S)([^*]+?)(?<=\S)\*(?![\w*])', r'<i>\1</i>', text)
     # web links stay links; links within the repository (other documents,
     # anchors) have no target in a PDF and become the bare text
     text = re.sub(r'\[([^\]]+)\]\(((?:https?|mailto):[^)]+)\)', r'<link href="\2" color="#1B3A6B"><u>\1</u></link>', text)
     text = re.sub(r'\[([^\]]+)\]\(([^)]+)\)', r'<i>\1</i>', text)
+    text = re.sub(r'[^\x00-\x7f]',
+                  lambda m: '<font name="Sym">%s</font>' % m.group(0)
+                  if ord(m.group(0)) not in UI_GLYPHS and ord(m.group(0)) in SYM_GLYPHS else m.group(0),
+                  text)
     text = re.sub(r'\x00(\d+)\x00',
                   lambda m: '<font name="Mono" size="8.4" color="#7A2E12">%s</font>' % codes[int(m.group(1))],
                   text)
@@ -96,7 +109,7 @@ class ManualDoc(BaseDocTemplate):
     def __init__(self, path, **kw):
         super().__init__(path, pagesize=A4, leftMargin=MARGIN_X, rightMargin=MARGIN_X,
                          topMargin=24 * mm, bottomMargin=20 * mm, pageCompression=1, title=PROJECT + ' ' + COVER['title'],
-                         author=PROJECT, subject='The Elektor Audio-DSP-FX board on a PC', **kw)
+                         author=AUTHOR, subject='Seven audio instruments for the Elektor Audio DSP FX Processor', **kw)
         frame = Frame(self.leftMargin, self.bottomMargin, self.width, self.height, id='f', leftPadding=0,
                       rightPadding=0, topPadding=0, bottomPadding=0)
         self.addPageTemplates([
@@ -113,12 +126,12 @@ class ManualDoc(BaseDocTemplate):
         canv.rect(0, PAGE_H - 121 * mm, PAGE_W, 3 * mm, stroke=0, fill=1)
         canv.setFillColor(colors.white)
         canv.setFont('UI-L', 14)
-        canv.drawString(MARGIN_X, PAGE_H - 40 * mm, PROJECT + ' · Elektor Audio-DSP-FX board')
+        canv.drawString(MARGIN_X, PAGE_H - 40 * mm, PROJECT + ' · Elektor Audio DSP FX Processor')
         canv.setFont('UI-B', 40)
         canv.drawString(MARGIN_X, PAGE_H - 64 * mm, COVER['title'])
         canv.setFont('UI', 13)
-        canv.drawString(MARGIN_X, PAGE_H - 78 * mm, 'Seven audio applications for the ADAU1701 and ESP32,')
-        canv.drawString(MARGIN_X, PAGE_H - 85 * mm, 'run from a PC over USB')
+        canv.drawString(MARGIN_X, PAGE_H - 78 * mm, 'Seven audio instruments for the ADAU1701 and ESP32: run from a PC,')
+        canv.drawString(MARGIN_X, PAGE_H - 85 * mm, 'from scripts or from the touch front panel')
         canv.setFont('UI', 10)
         canv.setFillColor(colors.HexColor('#C9D6EA'))
         facts = []
@@ -129,7 +142,7 @@ class ManualDoc(BaseDocTemplate):
         canv.drawString(MARGIN_X, PAGE_H - 104 * mm, '  ·  '.join(facts))
         canv.setFillColor(QUIET)
         canv.setFont('UI', 8.5)
-        canv.drawString(MARGIN_X, 14 * mm, HOME)
+        canv.drawString(MARGIN_X, 14 * mm, AUTHOR + '  ·  ' + HOME)
         canv.restoreState()
 
     def draw_running(self, canv, doc):
@@ -185,10 +198,15 @@ def make_table(rows):
     weights = [min(max(l, 6), 70) ** 0.85 for l in lengths]
     total = sum(weights)
     widths = [FRAME_W * w / total for w in weights]
-    # never narrower than the column's longest word (the header's in bold), so no word breaks
+    # never narrower than the column's longest word (the header's in bold, `code` in Consolas), so no word breaks
+    def widest(text, font):
+        parts = text.split('`')
+        return max((pdfmetrics.stringWidth(w, 'Mono' if n % 2 else font, 8.4 if n % 2 else cell.fontSize)
+                    for n, part in enumerate(parts) for w in part.split()), default=0)
+
     def longest(c):
-        head = max((pdfmetrics.stringWidth(w, 'UI-B', cell.fontSize) for w in rows[0][c].split()), default=0)
-        rest = max((pdfmetrics.stringWidth(w, 'UI', cell.fontSize) for r in rows[1:] for w in r[c].split()), default=0)
+        head = widest(rows[0][c], 'UI-B')
+        rest = max((widest(r[c], 'UI') for r in rows[1:]), default=0)
         return max(head, rest) + 12
     floors = [longest(c) for c in range(ncols)]
     short = [c for c in range(ncols) if widths[c] < floors[c]]
@@ -197,7 +215,8 @@ def make_table(rows):
         spare = sum(widths[c] for c in range(ncols) if c not in short)
         for c in range(ncols):
             widths[c] = floors[c] if c in short else widths[c] * (spare - need) / spare
-    data = [[Paragraph(inline(c), cellhead) for c in rows[0]]]
+    # code in the navy header row in a light colour, so it stays readable
+    data = [[Paragraph(inline(c).replace('color="#7A2E12"', 'color="#F3DFA2"'), cellhead) for c in rows[0]]]
     data += [[Paragraph(inline(c), cell) for c in r] for r in rows[1:]]
     t = Table(data, colWidths=widths, repeatRows=1, hAlign='LEFT')
     style = [
@@ -275,7 +294,8 @@ def parse(md):
             text = ' '.join(para)
             para.clear()
             if chapter == 0:
-                if not text.startswith('As of'):
+                # the cover shows the first paragraph before chapter 1 (the "As of" line aside)
+                if not text.startswith('As of') and cover_lead is None:
                     cover_lead = text
                 return
             story_body.append(Paragraph(inline(text), body))
@@ -296,7 +316,7 @@ def parse(md):
         if line.startswith('## '):
             flush()
             title = line[3:].strip()
-            numbered = title != 'Sources'
+            numbered = title not in UNNUMBERED
             if numbered:
                 chapter += 1
             section = 0
@@ -307,9 +327,11 @@ def parse(md):
             i += 1
             while i < len(lines) and not lines[i].strip():
                 i += 1
-            if i < len(lines) and lines[i] and lines[i][0] not in '#|-!`1':
-                story_body.append(Paragraph(inline(lines[i]), lead))
-                i += 1
+            if i < len(lines) and lines[i] and lines[i][0] not in '#|-!`*' and not re.match(r'\d+\. ', lines[i]):
+                first = []
+                while i < len(lines) and lines[i].strip():
+                    first.append(lines[i].strip()); i += 1
+                story_body.append(Paragraph(inline(' '.join(first)), lead))
             continue
         if line.startswith('### '):
             flush()
@@ -325,7 +347,8 @@ def parse(md):
             flush()
             rows = []
             while i < len(lines) and lines[i].startswith('|'):
-                cells = [c.strip() for c in lines[i].strip().strip('|').split('|')]
+                row = lines[i].strip().replace('\\|', '\x01').strip('|')
+                cells = [c.strip().replace('\x01', '|') for c in row.split('|')]
                 if not all(re.fullmatch(r'-+', c) for c in cells):
                     rows.append(cells)
                 i += 1
@@ -333,13 +356,21 @@ def parse(md):
             continue
         m = re.match(r'!\[([^\]]*)\]\(([^)]+)\)', line)
         if m:
-            flush(); story_body.append(make_image(m.group(2), m.group(1))); i += 1; continue
+            flush()
+            if chapter > 0:
+                story_body.append(make_image(m.group(2), m.group(1)))
+            i += 1
+            continue
+        if line.strip() == '---':
+            flush(); i += 1; continue
         if re.match(r'(- |\d+\. )', line):
             flush()
             ordered = bool(re.match(r'\d+\. ', line))
             items = []
             while i < len(lines) and re.match(r'(- |\d+\. )', lines[i]):
                 items.append(re.sub(r'^(- |\d+\. )', '', lines[i])); i += 1
+                while i < len(lines) and re.match(r' {2,}\S', lines[i]) and not re.match(r' *```', lines[i]):
+                    items[-1] += ' ' + lines[i].strip(); i += 1
             story_body.append(make_list(items, ordered))
             continue
         if not line.strip():
@@ -384,7 +415,9 @@ def main():
     if first_image:
         path = os.path.join(BASE, first_image.group(1))
         iw, ih = ImageReader(path).getSize()
-        story.append(Image(path, width=FRAME_W, height=FRAME_W * ih / iw))
+        # the cover picture fits below the lead (at most 80 mm high)
+        h = min(FRAME_W * ih / iw, 80 * mm)
+        story.append(Image(path, width=h * iw / ih, height=h))
     story.append(NextPageTemplate('normal'))
     story.append(PageBreak())
     contents = Paragraph('Contents', toc_title)

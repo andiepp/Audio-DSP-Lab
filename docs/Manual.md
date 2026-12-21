@@ -995,15 +995,13 @@ Anyone on your network can reach the board this way, as anyone with the USB cabl
 
 ## Mechanical design
 
-The Audio-MiniLab as built: the Elektor board in a two-part 3D-printed box, the pots' shafts coming through its lid with knob caps in the knob colours (P1 blue, P2 green, P3 yellow, P4 red), and the front panel in a wedge-shaped case in front of it, its display tilted towards you. The parts were designed in Onshape; the files to print them are in the repository's `CAD` folder as STL.
+Audio-DSP-Lab as built: the Elektor board in a two-part 3D-printed box, the pots' shafts coming through its lid with knob caps in the knob colours (P1 blue, P2 green, P3 yellow, P4 red), and the front panel in a wedge-shaped case in front of it, its display tilted towards you. The parts were designed in Onshape; the files to print them are in the repository's `CAD` folder as STL.
 
-![The box on its own, without the front panel: the knobs P1 to P4 on its lid, the jacks and the supply at its sides, SigmaStudio's USBi behind it on its cable](images/mechanical/photo-box.jpg)
+![The box on its own, without the front panel: the knobs P1 to P4 on its lid, the audio output and input jacks at its front](images/mechanical/photo-box.jpg)
 
-![The complete Audio-MiniLab: the box standing in the front panel's case, the panel showing the synthesizer's envelopes](images/mechanical/photo-assembly.jpg)
+![The complete Audio-DSP-Lab: the box standing in the front panel's case, the panel showing the equalizer](images/mechanical/photo-assembly.jpg)
 
-![The Audio-MiniLab from above: the box with its four knobs, the front panel in its case in front of it, SigmaStudio's USBi on its cable](images/mechanical/photo-top.jpg)
-
-![The Audio-MiniLab on the desk: the display slopes towards you, the jacks come out of the box's sides](images/mechanical/photo-front.jpg)
+![Audio-DSP-Lab from the side: the display slopes towards you](images/mechanical/photo-front.jpg)
 
 ### The parts
 
@@ -1014,7 +1012,7 @@ The Audio-MiniLab as built: the Elektor board in a two-part 3D-printed box, the 
 | Panel case | `Audio-Lab-PanelCase.stl` | 111.4 × 136.9 × 39 | blue | A wedge that holds the CYD at about 27°, with a passage for the panel's cable in its back wall and a tray behind it in which the box stands |
 | Panel front | `Audio-Lab-PanelFront.stl` | 109.7 × 61.7 × 3 | black | The front plate: the display's window and four holes for the screws that hold the CYD behind it |
 
-![All the parts: the closed box (its panel connector in the end wall, labelled "Panel"), the panel case with the panel's cable and its 5-pin plug, and the front plate with the CYD screwed behind it](images/mechanical/photo-parts.jpg)
+![All the parts from above: the front plate with the CYD screwed behind it (left), its cable running through the panel case, the box in the case's tray, and SigmaStudio's USBi (top right)](images/mechanical/photo-parts.jpg)
 
 ### The box
 
@@ -1030,11 +1028,11 @@ The Audio-MiniLab as built: the Elektor board in a two-part 3D-printed box, the 
 
 The board sits on the four stand-offs of the base, screwed to them through its mounting holes. The lid closes the box from above; the pots' shafts come through its four holes, and the knobs sit on them. The half-round openings at the top of the base's walls and at the lid's edges meet around the jacks K2 to K5.
 
-![The box from above: the knobs P1 to P4 in their colours](images/mechanical/photo-knobs.jpg)
+![The box from the other side: the panel connector in its end wall, labelled "Panel"](images/mechanical/photo-box-panel.jpg)
 
 ![The empty base: the panel connector (the 5-pin header at the top) and the USBi connector (bottom left)](images/mechanical/photo-box-empty.jpg)
 
-![The board in the base: the wires from the board to the two connectors](images/mechanical/photo-box-board.jpg)
+![The open box: the board in its base, with the wires to the panel connector and the USBi socket, and beside it the lid with the holes for the pots' shafts](images/mechanical/photo-box-board.jpg)
 
 Two connectors in the base are wired to the board, so the front panel's cable and SigmaStudio's USBi plug into the box rather than into the board:
 
@@ -1055,9 +1053,9 @@ Two connectors in the base are wired to the board, so the front panel's cable an
 
 The CYD sits behind the front plate, held by four countersunk screws, its display in the window. The plate closes the case's sloping front; the panel's cable runs through the passage in the case's back wall to the box's panel connector. The box stands in the tray behind the wedge, so the two parts form one unit, as in the photos. To put it together: stand the box in the tray, plug the panel's cable into the box's panel connector through the passage, and lay the front plate with the CYD into the case's sloping front.
 
-**Note: the panel's supply.** The panel takes its +5 V from the board, through the cable from the panel connector. Connect the +5 V directly to the CYD's USB 5 V line: in the picture the red wire is soldered to that line at the diode just below the CYD's micro-USB socket, and the black wire is GND. The board then has to run from about 9 V or less, as the front panel's [Wiring](#wiring) explains.
+**Note: the panel's supply.** The panel takes its +5 V from the board, through the cable from the panel connector. Connect the +5 V directly to the CYD's USB 5 V line: in the picture the red wire is soldered to that line at the diode next to the CYD's micro-USB socket. The board then has to run from about 9 V or less, as the front panel's [Wiring](#wiring) explains.
 
-![The CYD's back: the board's +5 V (red) soldered to the CYD's USB 5 V line at the diode below the micro-USB socket; black is GND](images/mechanical/cyd-5v.jpg)
+![The CYD's back: the board's +5 V (red wire) soldered to the CYD's USB 5 V line at the diode next to the micro-USB socket](images/mechanical/cyd-5v.jpg)
 
 ### Printing
 

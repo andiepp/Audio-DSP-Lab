@@ -424,6 +424,13 @@ def main():
     contents.running = 'Contents'
     story.append(contents)
     story.append(toc)
+    # a section heading followed by a picture goes with it, so it never stands alone at a page's foot
+    i = 0
+    while i < len(body_story) - 1:
+        f = body_story[i]
+        if isinstance(f, Paragraph) and f.style is h3 and isinstance(body_story[i + 1], KeepTogether):
+            body_story[i:i + 2] = [KeepTogether([f, body_story[i + 1]])]
+        i += 1
     story += body_story
 
     doc = ManualDoc(OUT)

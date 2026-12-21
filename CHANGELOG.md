@@ -4,6 +4,8 @@
 
 - Docs: `docs/Manual.pdf` in the repository (made by `tools/Build-ManualPdf.py`), linked from the README.
 - `tools/Build-ManualPdf.py` in the current house style: the author on the cover, *italic*, chapter leads over several lines, `\|` in tables, the cover picture at most 80 mm high; the first paragraph is the cover's lead; symbols Segoe UI lacks (↻, ✕) from Segoe UI Symbol; `code` in a table header stays readable, and table columns are as wide as their longest `code` word.
+- Manual, Mechanical design: the photos show the box labelled Audio-DSP-Lab (the same photos as the article), with captions to match; the photo from above is gone, the box's other side with its panel connector is new.
+- `tools/Build-ManualPdf.py`: a section heading followed by a picture goes with it to the next page.
 
 ## 1.8 — RTTY and weather fax
 

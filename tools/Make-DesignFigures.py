@@ -101,7 +101,7 @@ def system():
     f.box(40, 560, 270, 100, 'Internet', ['radio streams'], 'dashed')
     f.arrow([(175, 240), (175, 330)], 'WiFi, TCP', (245, 285))
     f.container(380, 90, 920, 620, 'Audio-DSP-FX board')
-    f.box(420, 150, 360, 230, 'ESP32 (PICO kit)', ['core 1: the loop: protocol,', 'applications, I²C, pots', 'core 0: audio tasks, WiFi', 'firmware 1.7'], 'accent')
+    f.box(420, 150, 360, 230, 'ESP32 (PICO kit)', ['core 1: the loop: protocol,', 'applications, I²C, pots', 'core 0: audio tasks, WiFi', 'firmware 1.8'], 'accent')
     f.box(900, 150, 380, 230, 'ADAU1701', ['one of four DSP programs,', 'core at 96 kHz;', '2 ADCs, 4 DACs;', 'boots from the EEPROM'])
     f.box(900, 480, 170, 110, '24C256', ['the DSP image'])
     f.box(1090, 480, 190, 110, 'K2, K3, K4', ['line in,', 'two outputs'])

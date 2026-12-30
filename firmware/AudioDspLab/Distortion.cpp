@@ -15,12 +15,41 @@
 #define TASK_STACK                    4096
 #define FLOOR_DB                      -200.0f
 
-// one channel at a time: after the radio the heap holds two blocks of 32 KB
-// at most and a single one of 16 KB, so the measurement asks for one of
-// 32 KB (the samples) and three of 16 KB (esp-dsp's table, the two sums)
+// one channel at a time: once the radio has run, WiFi leaves the heap in
+// pieces (a single block of 32 KB, two of 16 KB, the rest smaller), so the
+// measurement asks for one of 32 KB (the samples), one of 16 KB (esp-dsp's
+// table) and takes the two sums in pieces of 4 KB
+#define PIECE_SHIFT                   10      // 1024 bins a piece
+#define PIECE_BINS                    (1 << PIECE_SHIFT)
+#define PIECES                        (HALF / PIECE_BINS + 1)   // the last holds bin HALF alone
+
+// HALF + 1 bins, summed over the averages
+struct Spectrum {
+  float *pieces[PIECES];
+  float &operator[](int k) { return pieces[k >> PIECE_SHIFT][k & (PIECE_BINS - 1)]; }
+  float operator[](int k) const { return pieces[k >> PIECE_SHIFT][k & (PIECE_BINS - 1)]; }
+  bool allocate() {
+    for (int p = 0; p < PIECES; p++) {
+      const int bins = p < PIECES - 1 ? PIECE_BINS : HALF + 1 - (PIECES - 1) * PIECE_BINS;
+      pieces[p] = (float *)malloc(bins * sizeof(float));
+      if (pieces[p] == nullptr) return false;
+    }
+    return true;
+  }
+  void release() {
+    for (int p = 0; p < PIECES; p++) {
+      free(pieces[p]);
+      pieces[p] = nullptr;
+    }
+  }
+  void clear() {
+    for (int k = 0; k <= HALF; k++) (*this)[k] = 0.0f;
+  }
+};
+
 static float *samples = nullptr;            // FRAMES samples, then the FFT's HALF complex points
-static float *powerLeft = nullptr;          // HALF + 1 bins, summed over the averages
-static float *powerRight = nullptr;
+static Spectrum powerLeft = {};
+static Spectrum powerRight = {};
 static DistortionResult *working = nullptr;
 static double windowSum = 0;                // the window's sum and the sum of its squares
 static double windowSquares = 0;
@@ -54,10 +83,10 @@ static void forEachWindowValue(Each each) {
 
 static void release() {
   free(samples);
-  free(powerLeft);
-  free(powerRight);
+  powerLeft.release();
+  powerRight.release();
   free(working);
-  samples = powerLeft = powerRight = nullptr;
+  samples = nullptr;
   working = nullptr;
   dsps_fft2r_deinit_fc32();
 }
@@ -69,10 +98,8 @@ static bool allocate() {
     release();
     return false;
   }
-  powerLeft = (float *)malloc((HALF + 1) * sizeof(float));
-  powerRight = (float *)malloc((HALF + 1) * sizeof(float));
   working = (DistortionResult *)malloc(sizeof(DistortionResult));
-  if (powerLeft == nullptr || powerRight == nullptr || working == nullptr) {
+  if (!powerLeft.allocate() || !powerRight.allocate() || working == nullptr) {
     release();
     return false;
   }
@@ -96,7 +123,7 @@ static bool allocate() {
 }
 
 // one channel's samples to its power spectrum, added to `power`
-static void addSpectrum(float *x, float *power) {
+static void addSpectrum(float *x, Spectrum &power) {
   double sum = 0;
   for (int n = 0; n < FRAMES; n++) sum += x[n];
   const float mean = (float)(sum / FRAMES);
@@ -132,13 +159,13 @@ static float decibels(double ratio) {
   return ratio > 0 ? (float)(10.0 * log10(ratio)) : FLOOR_DB;
 }
 
-static double lobe(const float *power, int centre) {
+static double lobe(const Spectrum &power, int centre) {
   double sum = 0;
   for (int k = max(centre - LOBE, 1); k <= min(centre + LOBE, HALF); k++) sum += power[k];
   return sum;
 }
 
-static int peakNear(const float *a, const float *b, int centre) {
+static int peakNear(const Spectrum &a, const Spectrum &b, int centre) {
   int best = centre;
   for (int k = max(centre - SEARCH, 1); k <= min(centre + SEARCH, HALF); k++) {
     if (a[k] + b[k] > a[best] + b[best]) best = k;
@@ -156,7 +183,7 @@ float distortionSpectrumHertz(uint16_t point) {
 
 // the strongest peaks from first to last: each the strongest bin left,
 // its neighbours within two lobes masked, so one tone counts once
-static void findPeaks(const float *power, int first, int last, double bin, double meanSquare,
+static void findPeaks(const Spectrum &power, int first, int last, double bin, double meanSquare,
                       DistortionChannel &out) {
   int taken[DISTORTION_PEAKS];
   for (int p = 0; p < DISTORTION_PEAKS; p++) {
@@ -204,10 +231,10 @@ static void analyse(int averages, DistortionResult &result) {
   }
   result.hertz = (float)(total > 0 ? weighted / total * bin : f * bin);
 
-  const float *power[2] = { powerLeft, powerRight };
+  const Spectrum *power[2] = { &powerLeft, &powerRight };
   for (int c = 0; c < 2; c++) {
     DistortionChannel &out = result.channel[c];
-    const double fundamental = lobe(power[c], f) * meanSquare;
+    const double fundamental = lobe(*power[c], f) * meanSquare;
     out.levelDb = decibels(2.0 * fundamental);
 
     double harmonics = 0;
@@ -215,7 +242,7 @@ static void analyse(int averages, DistortionResult &result) {
     for (int h = 0; h <= DISTORTION_HARMONIC_LAST; h++) out.harmonicDb[h] = NAN;
     for (int h = 2; h <= DISTORTION_HARMONIC_LAST; h++) {
       if (h * f * bin > DISTORTION_HIGH_HZ || h * f + LOBE + SEARCH > HALF) break;
-      const double p = lobe(power[c], peakNear(powerLeft, powerRight, h * f)) * meanSquare;
+      const double p = lobe(*power[c], peakNear(powerLeft, powerRight, h * f)) * meanSquare;
       out.harmonicDb[h] = decibels(p / fundamental);
       harmonics += p;
       any = true;
@@ -223,12 +250,12 @@ static void analyse(int averages, DistortionResult &result) {
     out.thdDb = any ? decibels(harmonics / fundamental) : NAN;
 
     double band = 0;
-    for (int k = first; k <= last; k++) band += power[c][k];
-    const double rest = (band - lobe(power[c], f)) * meanSquare;
+    for (int k = first; k <= last; k++) band += (*power[c])[k];
+    const double rest = (band - lobe(*power[c], f)) * meanSquare;
     out.thdnDb = decibels(rest / fundamental);
 
     out.rmsDb = decibels(band * meanSquare);
-    findPeaks(power[c], first, last, bin, meanSquare, out);
+    findPeaks(*power[c], first, last, bin, meanSquare, out);
 
     for (uint16_t i = 0; i < DISTORTION_SPECTRUM_POINTS; i++) {
       const float hz = distortionSpectrumHertz(i);
@@ -237,7 +264,7 @@ static void analyse(int averages, DistortionResult &result) {
       lo = constrain(lo, 1, HALF);
       hi = constrain(hi, lo, HALF);
       float strongest = 0;
-      for (int k = lo; k <= hi; k++) strongest = max(strongest, power[c][k]);
+      for (int k = lo; k <= hi; k++) strongest = max(strongest, (*power[c])[k]);
       result.spectrumDb[c][i] = decibels(strongest * peakSquare);
     }
   }
@@ -249,8 +276,8 @@ static void analyse(int averages, DistortionResult &result) {
 
 static void run(void *) {
   while (!stopRequested) {
-    memset(powerLeft, 0, (HALF + 1) * sizeof(float));
-    memset(powerRight, 0, (HALF + 1) * sizeof(float));
+    powerLeft.clear();
+    powerRight.clear();
     bool clocked = true;
     for (int a = 0; a < 2 * DISTORTION_AVERAGES && clocked && !stopRequested; a++) {
       const bool isLeft = a % 2 == 0;
@@ -341,8 +368,8 @@ int32_t distortionSnap(int32_t centiHz) {
 uint8_t distortionSelfTest(DistortionResult &result) {
   if (distortionBusy()) return ERR_BUSY;
   if (!allocate()) return ERR_NO_MEMORY;
-  memset(powerLeft, 0, (HALF + 1) * sizeof(float));
-  memset(powerRight, 0, (HALF + 1) * sizeof(float));
+  powerLeft.clear();
+  powerRight.clear();
   const int k = 171;                        // 1001.95 Hz
   for (int n = 0; n < FRAMES; n++) {
     const double phase = 2.0 * M_PI * k * n / FRAMES;

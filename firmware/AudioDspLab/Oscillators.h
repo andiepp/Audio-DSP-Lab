@@ -67,4 +67,43 @@ static inline float noise(uint32_t &state) {
   return (int32_t)state * (1.0f / 2147483648.0f);
 }
 
+// ----------------------------------------------------------------------------
+//  Fast functions for the audio tasks. The C library's sinf, exp2f and tanf
+//  compute in double precision, which the ESP32 has no hardware for: one
+//  sinf per sample took more than half of the time a sample has.
+// ----------------------------------------------------------------------------
+
+// sin(2 pi phase) for a phase of 0..1 (and a little beyond): folded onto a
+// quarter wave, then the series up to x^11; the error is below 1e-6
+static inline float fastSine(float phase) {
+  float x = phase - 0.5f;                   // sin(2 pi phase) = -sin(2 pi x)
+  if (x > 0.25f) x = 0.5f - x;
+  else if (x < -0.25f) x = -0.5f - x;
+  const float z = -6.2831853f * x;          // -pi/2 .. pi/2
+  const float z2 = z * z;
+  return z * (1.0f + z2 * (-1.6666667e-1f + z2 * (8.3333333e-3f + z2 * (-1.9841270e-4f
+         + z2 * (2.7557319e-6f - z2 * 2.5052108e-8f)))));
+}
+
+// 2^x for -30 .. 30: the whole part through the float's exponent, the rest
+// by the series of e^y around the half; within 5e-6 of the true value
+static inline float fastExp2(float x) {
+  if (x > 30.0f) x = 30.0f;
+  else if (x < -30.0f) x = -30.0f;
+  const int whole = (int)(x + 64.0f) - 64;  // floor, without the library
+  const float y = (x - (float)whole - 0.5f) * 0.69314718f;
+  const float e = 1.0f + y * (1.0f + y * (0.5f + y * (1.6666667e-1f + y * (4.1666667e-2f + y * 8.3333333e-3f))));
+  union {
+    uint32_t bits;
+    float value;
+  } scale;
+  scale.bits = (uint32_t)(whole + 127) << 23;
+  return 1.41421356f * e * scale.value;
+}
+
+// tan(pi x) for 0 .. 0.45, the ladder's g from cutoff / sample rate
+static inline float fastTanPi(float x) {
+  return fastSine(0.5f * x) / fastSine(0.5f * x + 0.25f);
+}
+
 #endif

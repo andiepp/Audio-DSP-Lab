@@ -128,7 +128,7 @@ static inline float oscillator(float phase, float dt, uint8_t shape, float width
     case SYNTH_TRIANGLE:
       return triangle(phase, dt, rise);
     default:
-      return sinf(2.0f * (float)M_PI * phase);
+      return fastSine(phase);
   }
 }
 
@@ -332,12 +332,12 @@ static void audioTask(void *) {
         for (int o = 0; o < SYNTH_OSCILLATORS; o++) {
           if (gains[o] > 0.0f) mix += gains[o] * oscillator(phases[o], dts[o], shapes[o], blockWidths[o], rises[o]);
         }
-        // the cutoff every fourth sample (12 kHz): exp2f and tanf were most of
-        // the filter's cost
+        // the cutoff every fourth sample (12 kHz), with the fast functions:
+        // the library's exp2f and tanf were most of the filter's cost
         if ((i % SYNTH_CUTOFF_INTERVAL) == 0 || g == 0.0f) {
-          float cutoff = exp2f(tracked + contourRange * contour.level);
+          float cutoff = fastExp2(tracked + contourRange * contour.level);
           cutoff = fminf(fmaxf(cutoff, SYNTH_CUTOFF_LOWEST), SYNTH_CUTOFF_HIGHEST);
-          g = tanf((float)M_PI * cutoff / SYNTH_SAMPLE_RATE);
+          g = fastTanPi(cutoff / SYNTH_SAMPLE_RATE);
         }
         float out = ladderStep(filter, softLimit(mix * SYNTH_SOURCE_GAIN), g, k) * makeUp;
         out *= amp.level * tremolo * loudness;

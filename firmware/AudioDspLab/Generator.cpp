@@ -42,7 +42,7 @@ static float shapeAt(uint8_t shape, float phase, float dt, float share, uint32_t
     case GENERATOR_NOISE:
       return noise(noiseState);
     default:
-      return sinf(2.0f * (float)M_PI * phase);
+      return fastSine(phase);
   }
 }
 

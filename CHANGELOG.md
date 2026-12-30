@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.8.1 — the synthesizer's sine and the THD measurement
 
+Board firmware 1.8 with two fixes (it still reports 1.8), protocol 1, application 1.8.1, panel firmware 1.8 (unchanged).
+
+- Synthesizer: a **sine** oscillator no longer sounds distorted. The C library's `sinf`, `exp2f` and `tanf` compute in double precision, which the ESP32 has no hardware for; with a sine the audio task needed about 135 % of its time, so the sound came out stretched and broken and the watchdog could restart the board. `Oscillators.h` has fast single-precision functions instead (`fastSine`, `fastExp2`, `fastTanPi`), also for the generator's sine. One note now takes 28 % with any wave shape (sawtooth before: 75 %); the sine measures 0.46 % THD from line out to line in, the filter's third harmonic.
+- Analysis: the **THD measurement** starts after the radio has run. WiFi leaves the heap in pieces, and the measurement could fail with "not enough free memory" while 184 KB were free; its two sum arrays are now taken in pieces of 4 KB, so it needs one block of 32 KB and one of 16 KB.
 - Docs: `docs/Manual.pdf` in the repository (made by `tools/Build-ManualPdf.py`), linked from the README.
 - `tools/Build-ManualPdf.py` in the current house style: the author on the cover, *italic*, chapter leads over several lines, `\|` in tables, the cover picture at most 80 mm high; the first paragraph is the cover's lead; symbols Segoe UI lacks (↻, ✕) from Segoe UI Symbol; `code` in a table header stays readable, and table columns are as wide as their longest `code` word.
 - Manual, Mechanical design: the photos show the box labelled Audio-DSP-Lab (the same photos as the article), with captions to match; the photo from above is gone, the box's other side with its panel connector is new.
